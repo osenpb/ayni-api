@@ -6,7 +6,7 @@ import com.osen.sistema_reservas.core.tipoHabitacion.application.dtos.TipoHabita
 import com.osen.sistema_reservas.core.tipoHabitacion.domain.model.TipoHabitacion;
 import com.osen.sistema_reservas.core.tipoHabitacion.application.service.TipoHabitacionService;
 import com.osen.sistema_reservas.shared.helpers.mappers.TipoHabitacionMapper;
-import lombok.RequiredArgsConstructor;
+
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;

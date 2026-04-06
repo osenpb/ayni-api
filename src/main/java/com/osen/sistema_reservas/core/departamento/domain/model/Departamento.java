@@ -3,10 +3,7 @@ package com.osen.sistema_reservas.core.departamento.domain.model;
 import com.osen.sistema_reservas.core.hotel.domain.model.Hotel;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
-import lombok.AllArgsConstructor;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
-import lombok.Setter;
+
 
 import java.util.List;
 
