@@ -27,3 +27,7 @@ application:
     jwt:
       secret-key: ${JWT_SECRET:dev-secret-key-9a8b7c6d5e4f3g2h1i0j9k8l7m6n5o4p}
       expiration: 3600000
+
+mercado-pago:
+  public-key: ${MERCADO_PAGO_PUBLIC_KEY}
+  access-token: ${MERCADO_PAGO_ACCESS_TOKEN}

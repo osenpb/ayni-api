@@ -1,6 +1,7 @@
 package com.osen.sistema_reservas.core.reserva.application.service;
 
 import com.osen.sistema_reservas.auth.domain.model.User;
+import com.osen.sistema_reservas.auth.domain.port.in.UserService;
 import com.osen.sistema_reservas.core.detalle_reserva.domain.model.DetalleReserva;
 import com.osen.sistema_reservas.core.habitacion.domain.model.Habitacion;
 import com.osen.sistema_reservas.core.habitacion.application.service.HabitacionService;
@@ -17,6 +18,7 @@ import com.osen.sistema_reservas.shared.helpers.exceptions.EntityNotFoundExcepti
 import com.osen.sistema_reservas.shared.helpers.exceptions.ValidationException;
 import com.osen.sistema_reservas.shared.helpers.mappers.ReservaMapper;
 
+import org.springframework.lang.NonNull;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -30,11 +32,13 @@ public class ReservaService {
     private final ReservaRepository reservaRepository;
     private final HotelService hotelService;
     private final HabitacionService habitacionService;
+    private final UserService userService;
 
-    public ReservaService(ReservaRepository reservaRepository, HotelService hotelService, HabitacionService habitacionService) {
+    public ReservaService(ReservaRepository reservaRepository, HotelService hotelService, HabitacionService habitacionService, UserService userService) {
         this.reservaRepository = reservaRepository;
         this.hotelService = hotelService;
         this.habitacionService = habitacionService;
+        this.userService = userService;
     }
 
     // ==================== CONSULTAS ====================
@@ -86,12 +90,14 @@ public class ReservaService {
     // ==================== CREAR RESERVA ====================
 
     @Transactional
-    public Reserva reservarHabitaciones(Long hotelId, ReservaRequest dto, User user) {
-        if (user == null) {
+    public Reserva reservarHabitaciones(Long hotelId, ReservaRequest dto, Long userId) {
+
+        if (userId == null) {
             throw new ValidationException("usuario", "Debe estar autenticado para realizar una reserva");
         }
 
         validarReservaRequest(dto);
+        User user = userService.findById(userId);
 
         Hotel hotel = hotelService.buscarPorId(hotelId);
         validarFechas(dto.fechaInicio(), dto.fechaFin());

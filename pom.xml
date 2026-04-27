@@ -132,7 +132,18 @@
 			<version>0.13.0</version>
 			<scope>runtime</scope>
 		</dependency>
+
+		<!-- MERCADO PAGO SDK -->
+
+		<dependency>
+			<groupId>com.mercadopago</groupId>
+			<artifactId>sdk-java</artifactId>
+			<version>2.1.7</version>
+		</dependency>
+
 	</dependencies>
+
+
 
 	<build>
 		<plugins>

@@ -45,9 +45,11 @@ public class SecurityConfig {
                         .requestMatchers("/api/public/reservas/mias").authenticated()
                         .requestMatchers("/api/public/reservas/{id:[\\d]+}/pagar").authenticated()
                         .requestMatchers("/api/public/reservas/{id:[\\d]+}").authenticated()
+                        .requestMatchers("/api/public/paument").authenticated()
+                        .requestMatchers("/api/public/payment").authenticated()
                         .anyRequest().authenticated()
                 ).addFilterBefore(jwtAuthenticationFilter,
-                        UsernamePasswordAuthenticationFilter.class);;
+                        UsernamePasswordAuthenticationFilter.class);
 
         return http.build();
     }
