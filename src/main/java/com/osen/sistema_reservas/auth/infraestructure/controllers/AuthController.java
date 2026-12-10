@@ -6,7 +6,10 @@ import com.osen.sistema_reservas.auth.domain.model.User;
 import com.osen.sistema_reservas.auth.domain.port.in.AuthService;
 import com.osen.sistema_reservas.auth.domain.port.in.UserService;
 import com.osen.sistema_reservas.auth.application.services.PasswordResetService;
+import com.osen.sistema_reservas.auth.application.services.AccountService;
 import com.osen.sistema_reservas.auth.infraestructure.dtos.AuthResponse;
+import com.osen.sistema_reservas.auth.infraestructure.dtos.ChangePasswordRequest;
+import com.osen.sistema_reservas.auth.infraestructure.dtos.UpdateProfileRequest;
 import com.osen.sistema_reservas.auth.infraestructure.dtos.ForgotPasswordRequest;
 import com.osen.sistema_reservas.auth.infraestructure.dtos.ResetPasswordRequest;
 import com.osen.sistema_reservas.shared.helpers.dtos.MessageResponse;
@@ -38,9 +41,11 @@ public class AuthController {
     private final AuthenticationManager authenticationManager;
     private final UserService userService;
     private final PasswordResetService passwordResetService;
+    private final AccountService accountService;
 
-    public AuthController(AuthService authService, AuthenticationManager authenticationManager, UserService userService, PasswordResetService passwordResetService) {
+    public AuthController(AuthService authService, AuthenticationManager authenticationManager, UserService userService, PasswordResetService passwordResetService, AccountService accountService) {
         this.passwordResetService = passwordResetService;
+        this.accountService = accountService;
         this.authService = authService;
         this.authenticationManager = authenticationManager;
         this.userService = userService;
@@ -93,6 +98,19 @@ public class AuthController {
     public ResponseEntity<MessageResponse> restablecerClave(@RequestBody @Valid ResetPasswordRequest request) {
         passwordResetService.restablecer(request.token(), request.password());
         return ResponseEntity.ok(MessageResponse.of("Contraseña actualizada. Ya puedes iniciar sesión."));
+    }
+
+    @PutMapping("/me")
+    public ResponseEntity<UserResponse> actualizarPerfil(@AuthenticationPrincipal User user,
+                                                         @RequestBody @Valid UpdateProfileRequest request) {
+        return ResponseEntity.ok(AuthMapper.toDto(accountService.actualizarPerfil(user.getId(), request)));
+    }
+
+    @PostMapping("/change-password")
+    public ResponseEntity<MessageResponse> cambiarPassword(@AuthenticationPrincipal User user,
+                                                           @RequestBody @Valid ChangePasswordRequest request) {
+        accountService.cambiarPassword(user.getId(), request.currentPassword(), request.newPassword());
+        return ResponseEntity.ok(MessageResponse.of("Contraseña actualizada."));
     }
 
     @GetMapping("/saludo")

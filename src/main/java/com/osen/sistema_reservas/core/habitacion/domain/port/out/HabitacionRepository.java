@@ -51,6 +51,16 @@ public interface HabitacionRepository extends JpaRepository<Habitacion, Long> {
     @Query("SELECT h FROM Habitacion h WHERE h.id IN :ids")
     List<Habitacion> findByIdInForUpdate(@Param("ids") List<Long> ids);
 
+    /** Rangos [inicio, fin) ocupados de cada habitación reservable del hotel dentro de una ventana. */
+    @Query("SELECT dr.habitacion.id, dr.reserva.fechaInicio, dr.reserva.fechaFin FROM DetalleReserva dr " +
+            "WHERE dr.habitacion.hotel.id = :hotelId AND dr.habitacion.estado = 'DISPONIBLE' " +
+            "AND dr.reserva.estado <> 'CANCELADA' " +
+            "AND dr.reserva.fechaInicio < :hasta AND dr.reserva.fechaFin > :desde " +
+            "ORDER BY dr.habitacion.id, dr.reserva.fechaInicio")
+    List<Object[]> ocupacionPorHotel(@Param("hotelId") Long hotelId,
+                                     @Param("desde") LocalDate desde,
+                                     @Param("hasta") LocalDate hasta);
+
     @Query("SELECT COUNT(dr) FROM DetalleReserva dr WHERE dr.habitacion.id = :habitacionId")
     long contarDetallesPorHabitacion(@Param("habitacionId") Long habitacionId);
 }

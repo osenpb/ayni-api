@@ -1,12 +1,16 @@
 package com.osen.sistema_reservas.core.habitacion.application.service;
 
+import com.osen.sistema_reservas.core.habitacion.application.dtos.OcupacionHotelResponse;
 import com.osen.sistema_reservas.core.habitacion.domain.model.Habitacion;
 import com.osen.sistema_reservas.core.habitacion.domain.port.out.HabitacionRepository;
 import com.osen.sistema_reservas.shared.helpers.exceptions.EntityNotFoundException;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 @Service
@@ -68,5 +72,20 @@ public class HabitacionService {
         int conflictos = habitacionRepository
                 .contarReservasPorHabitacionYFechas(habitacionId, inicio, fin, excluirReservaId);
         return conflictos == 0;
+    }
+
+    /** Rangos ocupados por habitación; las habitaciones sin reservas aparecen con lista vacía. */
+    public OcupacionHotelResponse obtenerOcupacion(Long hotelId, LocalDate desde, LocalDate hasta) {
+        Map<Long, List<OcupacionHotelResponse.Rango>> porHabitacion = new LinkedHashMap<>();
+        habitacionRepository.findDisponiblesByHotelId(hotelId)
+                .forEach(h -> porHabitacion.put(h.getId(), new ArrayList<>()));
+        for (Object[] fila : habitacionRepository.ocupacionPorHotel(hotelId, desde, hasta)) {
+            porHabitacion.computeIfAbsent((Long) fila[0], k -> new ArrayList<>())
+                    .add(new OcupacionHotelResponse.Rango((LocalDate) fila[1], (LocalDate) fila[2]));
+        }
+        List<OcupacionHotelResponse.HabitacionOcupacion> habitaciones = porHabitacion.entrySet().stream()
+                .map(e -> new OcupacionHotelResponse.HabitacionOcupacion(e.getKey(), e.getValue()))
+                .toList();
+        return new OcupacionHotelResponse(hotelId, desde, hasta, habitaciones);
     }
 }

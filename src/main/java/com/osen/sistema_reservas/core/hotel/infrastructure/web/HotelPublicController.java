@@ -4,6 +4,9 @@ import com.osen.sistema_reservas.core.departamento.application.dtos.Departamento
 import com.osen.sistema_reservas.core.departamento.domain.model.Departamento;
 import com.osen.sistema_reservas.core.departamento.application.service.DepartamentoService;
 import com.osen.sistema_reservas.core.habitacion.application.dtos.HabitacionResponse;
+import com.osen.sistema_reservas.core.habitacion.application.dtos.OcupacionHotelResponse;
+import com.osen.sistema_reservas.core.habitacion.application.service.HabitacionService;
+import com.osen.sistema_reservas.shared.helpers.exceptions.BusinessException;
 import com.osen.sistema_reservas.core.habitacion.application.dtos.HabitacionesDisponiblesResponse;
 import com.osen.sistema_reservas.core.hotel.application.dtos.HotelDetalleResponse;
 import com.osen.sistema_reservas.core.hotel.application.dtos.HotelResponse;
@@ -25,8 +28,10 @@ public class HotelPublicController {
 
     private final HotelService hotelService;
     private final DepartamentoService departamentoService;
+    private final HabitacionService habitacionService;
 
-    public HotelPublicController(HotelService hotelService, DepartamentoService departamentoService) {
+    public HotelPublicController(HotelService hotelService, DepartamentoService departamentoService, HabitacionService habitacionService) {
+        this.habitacionService = habitacionService;
         this.hotelService = hotelService;
         this.departamentoService = departamentoService;
     }
@@ -92,5 +97,19 @@ public class HotelPublicController {
         );
 
         return ResponseEntity.ok(response);
+    }
+
+    /** Fechas ocupadas de cada habitación, para pintar el calendario de reserva. Ventana máxima: 400 días. */
+    @GetMapping("/{id}/ocupacion")
+    public ResponseEntity<OcupacionHotelResponse> ocupacion(
+            @PathVariable Long id,
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate desde,
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate hasta) {
+
+        if (!hasta.isAfter(desde) || desde.plusDays(400).isBefore(hasta)) {
+            throw new BusinessException("La ventana de consulta debe ser de 1 a 400 días");
+        }
+        hotelService.buscarPorId(id);
+        return ResponseEntity.ok(habitacionService.obtenerOcupacion(id, desde, hasta));
     }
 }
