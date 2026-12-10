@@ -1,71 +1,47 @@
-# Ayni – Reservation System (Backend)
+<p align="center">
+  <img src="docs/logo.png" alt="Ayni" width="220">
+</p>
 
-Hotel reservation system for affiliates in Peruvian territory. Built with **Java 21** and **Spring Boot**, following architecture, security, and design best practices.
+# Ayni · Reservation API
 
-## Main Technologies
+REST API behind Ayni, a hotel reservation platform for affiliated hotels across Peru. It handles authentication, availability, bookings, payments and the admin back office.
 
-- Java 21
-- Spring Boot 3.x
-- Spring Security + JWT (Nimbus JOSE)
-- Spring Data JPA + Hibernate
-- REST API
-- Maven
-- MySQL
-- Docker
+## Highlights
 
-## Architecture
+- **Availability-safe bookings** – room locking and overlap checks over half-open date ranges; unpaid bookings expire automatically.
+- **Payments** – Mercado Pago checkout; a booking is confirmed only when the approved payment matches its total.
+- **Admin cancellations** – hotels cancel with a mandatory reason, stored on the booking and emailed to the guest.
+- **Security** – JWT authentication, role-based access (`ADMIN`, `USER`), password recovery by email.
+- **Dashboard** – bookings, revenue and occupancy statistics.
 
-**Package structure:** `com.osen.sistema_reservas`
+## Stack
 
-**Hybrid approach:**
-- `auth/` module → Clean Architecture (Domain-Driven Design)
-- `core/` modules → Feature-based architecture
-- `api/` module → REST controllers (public/admin)
-- `shared/` module → Reusable components (exceptions, mappers, DTOs)
+Java 21 · Spring Boot 3 · Spring Security (JWT) · Spring Data JPA · MySQL · Maven · Docker
 
-### Auth Module Layers (Clean Architecture)
+## Structure
 
 ```
-auth/
-├── domain/
-│   ├── model/          # Entities (User, Role)
-│   └── port/           # Interfaces (in/out)
-├── application/        # Use cases (services, mappers)
-└── infrastructure/    # Implementations (controllers, configs, filters)
+auth/        Clean Architecture: domain, application, infrastructure
+core/        Feature modules: reserva, hotel, habitacion, departamento, payment, dashboard…
+shared/      Exceptions, helpers and common DTOs
 ```
 
-### Core Modules (Feature-Based)
-
-- **reserva** - Reservation management
-- **hotel** - Hotel administration
-- **habitacion** - Room management
-- **tipoHabitacion** - Room type catalog
-- **departamento** - Locations/geography
-- **detalle_reserva** - Reservation details
-- **payment** - Mercado Pago integration
-- **dashboard** - Statistics and reports
-
-## Features
-
-- JWT authentication and authorization
-- Custom Spring Security filters
-- Role-based access control (ADMIN, AFILIADO, CLIENTE)
-- Centralized exception handling
-- DTOs for API contract control
-- Data validation with Jakarta Bean Validation
-- Response caching with Caffeine
-- Migration from Cliente to User: fields nombre, apellido, dni now in User entity
-
-## Run the Project
+## Run it locally
 
 ```bash
-# Compile
-mvn clean package
-
-# Run
-mvn spring-boot:run
+export DB_URL=jdbc:mysql://localhost:3306/dawiapp DB_USERNAME=root DB_PASSWORD=mysql
+export JWT_SECRET=<at least 32 characters>
+export MP_ACCESS_TOKEN=<Mercado Pago test token>   # optional, only for payments
+./mvnw spring-boot:run
 ```
 
-## Frontend Repository
+Without SMTP configured (`spring.mail.host`), emails are written to the log instead of being sent.
+Tests: `./mvnw test`
 
-https://github.com/osenpb/f_ayni_sistema_reservas
+## Frontend
+
+[f_ayni_sistema_reservas](https://github.com/osenpb/f_ayni_sistema_reservas)
+
+---
+
+© 2026 Ayni · Copyright by Osen
