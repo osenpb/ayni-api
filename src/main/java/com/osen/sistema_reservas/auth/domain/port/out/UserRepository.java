@@ -8,6 +8,8 @@ import java.util.Optional;
 public interface UserRepository extends JpaRepository<User, Long> {
 
     Optional<User> findByEmail(String email);
+    java.util.List<User> findAllByOrderByIdAsc();
+    long countByRole_RolenameAndActivoTrue(String rolename);
     User save(User user);
     Optional<User> findById(Long id);
 

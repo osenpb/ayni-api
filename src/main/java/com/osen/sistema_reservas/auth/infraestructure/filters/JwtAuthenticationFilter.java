@@ -64,6 +64,11 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         String userName = authService.getUserFromToken(token.get());
 
         UserDetails userDetails = userDetailsService.loadUserByUsername(userName);
+        if (!userDetails.isEnabled()) {
+            // Cuenta desactivada tras emitir el token: deja de tener acceso de inmediato.
+            filterChain.doFilter(request, response);
+            return;
+        }
         UsernamePasswordAuthenticationToken authenticationToken =
                 new UsernamePasswordAuthenticationToken(
                         userDetails,

@@ -48,6 +48,8 @@ public class SecurityConfig {
                         .requestMatchers("/api/public/hoteles/**").permitAll()
                         .requestMatchers("/api/public/habitaciones/**").permitAll()
                         .requestMatchers("/api/public/contacto/**").permitAll()
+                        // Usuarios y roles: solo el superadmin, ni siquiera lectura para el visitante.
+                        .requestMatchers("/api/admin/usuarios/**", "/api/admin/usuarios").hasRole(Roles.SUPERADMIN)
                         // Panel admin: el visitante solo lee; escribir es del superadmin.
                         .requestMatchers(HttpMethod.GET, "/api/admin/**").hasAnyRole(Roles.SUPERADMIN, Roles.VISITANTE)
                         .requestMatchers("/api/admin/**").hasRole(Roles.SUPERADMIN)
