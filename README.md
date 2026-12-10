@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="docs/logo.png" alt="Ayni" width="220">
+</p>
+
 # Ayni – Reservation System (Backend)
 
 Hotel reservation system for affiliates in Peruvian territory. Built with **Java 21** and **Spring Boot**, following architecture, security, and design best practices.
