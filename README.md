@@ -42,7 +42,7 @@ Tests: `./mvnw test`
 
 ## Frontend
 
-[f_ayni_sistema_reservas](https://github.com/osenpb/f_ayni_sistema_reservas)
+[ayni-web](https://github.com/osenpb/ayni-web)
 
 ---
 
