@@ -51,14 +51,14 @@ VALUES (
 -- =====================================================
 
 INSERT IGNORE INTO departamento (id, nombre, detalle) VALUES
-(1, 'Lima', 'La capital del peru'),
-(2, 'Cuzco', 'La ciuad del sol'),
-(3, 'Arequipa', 'La ciuad blanca'),
-(4, 'Ancash', 'El corazon del Peru'),
-(5, 'Loreto', 'Selva central'),
+(1, 'Lima', 'La capital del Perú'),
+(2, 'Cuzco', 'La ciudad del Sol'),
+(3, 'Arequipa', 'La Ciudad Blanca'),
+(4, 'Ancash', 'El corazón del Perú'),
+(5, 'Loreto', 'Puerta de la Amazonía'),
 (6, 'Piura', 'La tierra del eterno verano'),
 (7, 'Trujillo', 'La ciudad de la eterna primavera'),
-(8, 'Ica', 'Capital vitivinicola del Peru'),
+(8, 'Ica', 'Capital vitivinícola del Perú'),
 (9, 'Puno', 'Altiplano y Lago Titicaca'),
 (10, 'Cajamarca', 'Tierra del Inca Atahualpa');
 
