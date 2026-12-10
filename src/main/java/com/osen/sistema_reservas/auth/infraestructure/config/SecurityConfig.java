@@ -1,6 +1,7 @@
 package com.osen.sistema_reservas.auth.infraestructure.config;
 
 
+import com.osen.sistema_reservas.auth.domain.model.Roles;
 import com.osen.sistema_reservas.auth.infraestructure.filters.JwtAuthenticationFilter;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.context.annotation.Bean;
@@ -38,18 +39,26 @@ public class SecurityConfig {
                 .sessionManagement(session -> session
                         .sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/api/auth/me", "/api/auth/change-password").authenticated()
+                        // El visitante puede consultar su sesión pero no cambiar su perfil ni su clave.
+                        .requestMatchers(HttpMethod.GET, "/api/auth/me").authenticated()
+                        .requestMatchers("/api/auth/me", "/api/auth/change-password")
+                                .hasAnyRole(Roles.SUPERADMIN, Roles.USER)
                         .requestMatchers("/api/auth/**").permitAll()
                         .requestMatchers("/api/public/departamentos/**").permitAll()
                         .requestMatchers("/api/public/hoteles/**").permitAll()
                         .requestMatchers("/api/public/habitaciones/**").permitAll()
                         .requestMatchers("/api/public/contacto/**").permitAll()
-                        .requestMatchers("/api/admin/**").hasRole("ADMIN")
-                        .requestMatchers("/api/public/reservas/**").authenticated()
-                        .requestMatchers("/api/public/reservas").authenticated()
+                        // Panel admin: el visitante solo lee; escribir es del superadmin.
+                        .requestMatchers(HttpMethod.GET, "/api/admin/**").hasAnyRole(Roles.SUPERADMIN, Roles.VISITANTE)
+                        .requestMatchers("/api/admin/**").hasRole(Roles.SUPERADMIN)
+                        // El visitante tampoco crea ni modifica reservas como huésped.
+                        .requestMatchers(HttpMethod.GET, "/api/public/reservas/**").authenticated()
+                        .requestMatchers("/api/public/reservas/**", "/api/public/reservas")
+                                .hasAnyRole(Roles.SUPERADMIN, Roles.USER)
                         // Mercado Pago
                         .requestMatchers(HttpMethod.POST, "/api/public/payments/webhook").permitAll()
-                        .requestMatchers(HttpMethod.POST, "/api/public/payments/checkout-api").authenticated()
+                        .requestMatchers(HttpMethod.POST, "/api/public/payments/checkout-api")
+                                .hasAnyRole(Roles.SUPERADMIN, Roles.USER)
                         .anyRequest().authenticated()
                 )
                 .exceptionHandling(ex -> ex

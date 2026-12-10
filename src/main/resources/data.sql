@@ -2,22 +2,11 @@
 -- ROLES Y USUARIOS
 -- =====================================================
 
-INSERT IGNORE INTO roles (role_id, rolename) VALUES (1, 'ADMIN');
+-- Los roles y las cuentas SUPERADMIN / VISITANTE las crea la aplicación al arrancar (CuentasIniciales).
+-- Aquí solo se aseguran los roles que necesitan los usuarios de ejemplo de abajo.
+INSERT IGNORE INTO roles (role_id, rolename) VALUES (1, 'SUPERADMIN');
 INSERT IGNORE INTO roles (role_id, rolename) VALUES (2, 'USER');
-
-INSERT IGNORE INTO users (username, email, password, role_id, telefono, nombre, apellido, dni, activo, fecha_creacion)
-VALUES (
-    'Administrador',
-    'admin@hotel.com',
-    '$2a$12$LhRqC4i8zzzS6QkVP.KtduVbOVeRjcYoi30Aq14J6V1ixfPbPaTre',
-    1,
-    '999999999',
-    'Administrador',
-    'Sistema',
-    '12345678',
-    TRUE,
-    NOW()
-);
+INSERT IGNORE INTO roles (role_id, rolename) VALUES (3, 'VISITANTE');
 
 INSERT IGNORE INTO users (username, email, password, role_id, telefono, nombre, apellido, dni, activo, fecha_creacion)
 VALUES (

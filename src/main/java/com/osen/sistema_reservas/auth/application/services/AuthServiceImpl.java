@@ -68,7 +68,7 @@ public class AuthServiceImpl implements AuthService, UserDetailsService {
             throw new UsernameNotFoundException("Usuario no encontrado", e);
         } catch (DisabledException e) {
             log.error("ERROR: Usuario deshabilitado: {}", loginRequestDTO.email());
-            throw new DisabledException("Usuario deshabilitado", e);
+            throw new BadCredentialsException("Credenciales inválidas", e);
         } catch (Exception e) {
             log.error("ERROR INESPERADO durante login: {}", e.getMessage(), e);
             throw new BadCredentialsException("Error en autenticación", e);
@@ -87,8 +87,8 @@ public class AuthServiceImpl implements AuthService, UserDetailsService {
 
     @Override
     public void createUser(RegisterRequest createUserDto) {
-        Role roleClient = roleRepository.findById(2L)
-                .orElseThrow(() -> new EntityNotFoundException("Role:" + 2L));
+        Role roleClient = roleRepository.findByRolename(com.osen.sistema_reservas.auth.domain.model.Roles.USER)
+                .orElseThrow(() -> new EntityNotFoundException("Role:" + com.osen.sistema_reservas.auth.domain.model.Roles.USER));
 
         final User createUser = AuthMapper.fromDto(createUserDto);
         createUser.setEmail(createUserDto.email());

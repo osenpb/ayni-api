@@ -32,6 +32,12 @@ mercadopago:
   access-token: ${MP_ACCESS_TOKEN:}
 
 app:
+  bootstrap:
+    superadmin-email: ${SUPERADMIN_EMAIL:}
+    superadmin-password: ${SUPERADMIN_PASSWORD:}
+  demo:
+    visitante-activo: ${DEMO_VISITANTE_ACTIVO:true}
+    visitante-password: ${DEMO_VISITANTE_PASSWORD:Visitante2026}
   mail:
     from: ${MAIL_FROM:no-reply@ayni.local}
   backend:

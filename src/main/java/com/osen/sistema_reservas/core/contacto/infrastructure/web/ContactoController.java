@@ -4,6 +4,7 @@ import com.osen.sistema_reservas.core.contacto.application.dtos.ContactoRequest;
 import com.osen.sistema_reservas.core.contacto.domain.model.MensajeContacto;
 import com.osen.sistema_reservas.core.contacto.domain.port.out.MensajeContactoRepository;
 import com.osen.sistema_reservas.shared.helpers.dtos.MessageResponse;
+import com.osen.sistema_reservas.shared.helpers.privacy.DatosPersonales;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -46,10 +47,17 @@ public class ContactoController {
     }
 
     @GetMapping("/admin/contactos")
-    public ResponseEntity<List<MensajeContactoResponse>> listar() {
+    public ResponseEntity<List<MensajeContactoResponse>> listar(
+            @org.springframework.security.core.annotation.AuthenticationPrincipal com.osen.sistema_reservas.auth.domain.model.User consultante) {
+        boolean ocultar = DatosPersonales.debeOcultar(consultante);
         return ResponseEntity.ok(repository.findAllByOrderByFechaCreacionDesc().stream()
-                .map(m -> new MensajeContactoResponse(m.getId(), m.getNombre(), m.getEmail(), m.getTelefono(),
-                        m.getAsunto(), m.getMensaje(), m.getFechaCreacion(), m.isLeido()))
+                .map(m -> new MensajeContactoResponse(m.getId(),
+                        ocultar ? DatosPersonales.texto(m.getNombre()) : m.getNombre(),
+                        ocultar ? DatosPersonales.email(m.getEmail()) : m.getEmail(),
+                        ocultar ? DatosPersonales.numero(m.getTelefono()) : m.getTelefono(),
+                        m.getAsunto(),
+                        ocultar ? DatosPersonales.texto(m.getMensaje()) : m.getMensaje(),
+                        m.getFechaCreacion(), m.isLeido()))
                 .toList());
     }
 }

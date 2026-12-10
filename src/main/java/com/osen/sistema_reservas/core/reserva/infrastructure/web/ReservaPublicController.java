@@ -89,7 +89,7 @@ public class ReservaPublicController {
     }
 
     private void validarPropietarioOAdmin(Reserva reserva, User user) {
-        boolean admin = user != null && user.getRole() != null && "ADMIN".equals(user.getRole().getRolename());
+        boolean admin = user != null && user.getRole() != null && com.osen.sistema_reservas.auth.domain.model.Roles.SUPERADMIN.equals(user.getRole().getRolename());
         if (!admin) {
             validarPropietario(reserva, user);
         }

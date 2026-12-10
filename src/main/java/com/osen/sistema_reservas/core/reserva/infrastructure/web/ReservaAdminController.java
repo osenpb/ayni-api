@@ -7,7 +7,10 @@ import com.osen.sistema_reservas.core.reserva.domain.model.Reserva;
 import com.osen.sistema_reservas.core.reserva.application.service.ReservaService;
 import com.osen.sistema_reservas.shared.helpers.dtos.MessageResponse;
 import com.osen.sistema_reservas.core.reserva.application.mappers.ReservaMapper;
+import com.osen.sistema_reservas.auth.domain.model.User;
+import com.osen.sistema_reservas.shared.helpers.privacy.DatosPersonales;
 import jakarta.validation.Valid;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -25,19 +28,28 @@ public class ReservaAdminController {
 
     @GetMapping
     public ResponseEntity<List<ReservaListResponse>> listar(
-            @RequestParam(required = false) String dni) {
+            @RequestParam(required = false) String dni,
+            @AuthenticationPrincipal User consultante) {
 
-        if (dni != null && !dni.isBlank()) {
-            return ResponseEntity.ok(reservaService.buscarReservasPorDniClienteResponse(dni));
-        }
+        List<ReservaListResponse> reservas = (dni != null && !dni.isBlank())
+                ? reservaService.buscarReservasPorDniClienteResponse(dni)
+                : reservaService.listarResponse();
+        return ResponseEntity.ok(reservas.stream().map(r -> ocultarSiCorresponde(r, consultante)).toList());
+    }
 
-        return ResponseEntity.ok(reservaService.listarResponse());
+    private static ReservaListResponse ocultarSiCorresponde(ReservaListResponse r, User consultante) {
+        if (!DatosPersonales.debeOcultar(consultante) || r.usuario() == null) return r;
+        var u = r.usuario();
+        var oculto = new ReservaListResponse.UsuarioSimple(u.id(), u.nombre(), u.apellido(),
+                DatosPersonales.email(u.email()), DatosPersonales.numero(u.telefono()), DatosPersonales.numero(u.dni()));
+        return new ReservaListResponse(r.id(), r.fechaReserva(), r.fechaInicio(), r.fechaFin(), r.total(), r.estado(),
+                r.motivoCancelacion(), r.canceladaPorHotel(), r.hotel(), oculto, r.detalles());
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<ReservaListResponse> obtener(@PathVariable Long id) {
+    public ResponseEntity<ReservaListResponse> obtener(@PathVariable Long id, @AuthenticationPrincipal User consultante) {
         Reserva reserva = reservaService.buscarPorId(id);
-        return ResponseEntity.ok(ReservaMapper.toListResponse(reserva));
+        return ResponseEntity.ok(ocultarSiCorresponde(ReservaMapper.toListResponse(reserva), consultante));
     }
 
     @PutMapping("/{id}")
