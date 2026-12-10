@@ -26,12 +26,14 @@ public interface ReservaRepository extends JpaRepository<Reserva, Long> {
                                            @Param("fechaInicio") LocalDate fechaInicio,
                                            @Param("fechaFin") LocalDate fechaFin);
 
-    @Query("SELECT DISTINCT r FROM Reserva r JOIN FETCH r.user JOIN FETCH r.hotel h JOIN FETCH h.departamento LEFT JOIN FETCH r.detalles d LEFT JOIN FETCH d.habitacion WHERE r.id = :id")
+    @Query("SELECT DISTINCT r FROM Reserva r JOIN FETCH r.user JOIN FETCH r.hotel h JOIN FETCH h.departamento LEFT JOIN FETCH r.detalles d LEFT JOIN FETCH d.habitacion hab LEFT JOIN FETCH hab.tipoHabitacion WHERE r.id = :id")
     Optional<Reserva> findByIdWithRelations(@Param("id") Long id);
 
     @Query("SELECT r FROM Reserva r WHERE r.fechaInicio <= :fechaFin AND r.fechaFin >= :fechaInicio")
     List<Reserva> findReservasEnRango(@Param("fechaInicio") LocalDate fechaInicio,
                                       @Param("fechaFin") LocalDate fechaFin);
+
+    boolean existsByHotelId(Long hotelId);
 
     List<Reserva> findByFechaReservaBetween(LocalDate inicio, LocalDate fin);
 

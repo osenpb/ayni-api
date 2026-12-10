@@ -10,7 +10,10 @@ import java.math.BigDecimal;
 import java.util.List;
 
 @Entity
-@Table(name = "habitacion", indexes = {
+@org.hibernate.annotations.Check(name = "chk_habitacion_precio", constraints = "precio > 0")
+@Table(name = "habitacion", uniqueConstraints = {
+    @UniqueConstraint(name = "uk_habitacion_hotel_numero", columnNames = {"hotel_id", "numero"})
+}, indexes = {
     @Index(name = "idx_habitacion_hotel", columnList = "hotel_id"),
     @Index(name = "idx_habitacion_tipo", columnList = "tipo_id")
 })
@@ -41,6 +44,6 @@ public class Habitacion {
     @JoinColumn(name = "hotel_id", nullable = false)
     private Hotel hotel;
 
-    @OneToMany(mappedBy = "habitacion", cascade = CascadeType.ALL)
+    @OneToMany(mappedBy = "habitacion")
     private List<DetalleReserva> detalles;
 }

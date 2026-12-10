@@ -1,5 +1,7 @@
 package com.osen.sistema_reservas.core.habitacion;
 
+import com.osen.sistema_reservas.core.habitacion.domain.model.EstadoHabitacion;
+
 import com.osen.sistema_reservas.core.habitacion.application.service.HabitacionService;
 import com.osen.sistema_reservas.core.habitacion.domain.model.Habitacion;
 import com.osen.sistema_reservas.core.habitacion.domain.port.out.HabitacionRepository;
@@ -50,8 +52,8 @@ class HabitacionServiceTest {
         habitacion = new Habitacion();
         habitacion.setId(1L);
         habitacion.setNumero("101");
-        habitacion.setEstado("DISPONIBLE");
-        habitacion.setPrecio(100.0);
+        habitacion.setEstado(EstadoHabitacion.DISPONIBLE);
+        habitacion.setPrecio(java.math.BigDecimal.valueOf(100.0));
         habitacion.setHotel(hotel);
         habitacion.setTipoHabitacion(tipoHabitacion);
     }
@@ -66,12 +68,12 @@ class HabitacionServiceTest {
             LocalDate inicio = LocalDate.now().plusDays(1);
             LocalDate fin = LocalDate.now().plusDays(3);
 
-            when(habitacionRepository.contarReservasPorHabitacionYFechas(1L, inicio, fin)).thenReturn(0);
+            when(habitacionRepository.contarReservasPorHabitacionYFechas(1L, inicio, fin, null)).thenReturn(0);
 
             boolean disponible = habitacionService.estaDisponible(1L, inicio, fin);
 
             assertTrue(disponible);
-            verify(habitacionRepository).contarReservasPorHabitacionYFechas(1L, inicio, fin);
+            verify(habitacionRepository).contarReservasPorHabitacionYFechas(1L, inicio, fin, null);
         }
 
         @Test
@@ -80,7 +82,7 @@ class HabitacionServiceTest {
             LocalDate inicio = LocalDate.now().plusDays(1);
             LocalDate fin = LocalDate.now().plusDays(3);
 
-            when(habitacionRepository.contarReservasPorHabitacionYFechas(1L, inicio, fin)).thenReturn(1);
+            when(habitacionRepository.contarReservasPorHabitacionYFechas(1L, inicio, fin, null)).thenReturn(1);
 
             boolean disponible = habitacionService.estaDisponible(1L, inicio, fin);
 

@@ -56,6 +56,11 @@ public class User implements UserDetails {
     }
 
     @Override
+    public boolean isEnabled() {
+        return activo == null || activo;
+    }
+
+    @Override
     public String getPassword() {
         return this.password;
     }

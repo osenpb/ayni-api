@@ -4,6 +4,7 @@ import com.osen.sistema_reservas.core.habitacion.application.dtos.HabitacionRequ
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
 
+import java.math.BigDecimal;
 import java.util.List;
 
 public record HotelRequest(
@@ -19,11 +20,19 @@ public record HotelRequest(
         @Positive(message = "El ID del departamento debe ser positivo")
         Long departamentoId,
 
-        @NotEmpty(message = "Debe haber al menos una habitación")
+        // Puede venir vacía: el hotel se crea primero y sus habitaciones se agregan al editarlo.
         @Valid
         List<HabitacionRequest> habitaciones,
 
         @Size(max = 500, message = "La URL de imagen no puede exceder 500 caracteres")
-        String imagenUrl
+        String imagenUrl,
+
+        @DecimalMin(value = "-18.5", message = "La latitud debe estar dentro del Perú")
+        @DecimalMax(value = "0.1", message = "La latitud debe estar dentro del Perú")
+        BigDecimal latitud,
+
+        @DecimalMin(value = "-81.5", message = "La longitud debe estar dentro del Perú")
+        @DecimalMax(value = "-68.5", message = "La longitud debe estar dentro del Perú")
+        BigDecimal longitud
 ) {
 }

@@ -7,6 +7,7 @@ import jakarta.persistence.*;
 import java.math.BigDecimal;
 
 @Entity
+@org.hibernate.annotations.Check(name = "chk_detalle_precio", constraints = "precio_noche >= 0")
 @Table(name = "detalle_reserva", indexes = {
     @Index(name = "idx_detalle_reserva", columnList = "reserva_id"),
     @Index(name = "idx_detalle_habitacion", columnList = "habitacion_id")

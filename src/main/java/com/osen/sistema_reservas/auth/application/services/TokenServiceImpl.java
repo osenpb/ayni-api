@@ -52,7 +52,7 @@ public class TokenServiceImpl implements TokenService {
         JwtClaimsSet claims = JwtClaimsSet.builder()
                 .subject(currenUser.getEmail())
                 .issuedAt(now)
-                .expiresAt(now.plus(jwtExpiration, ChronoUnit.MINUTES)) // el ChronoUnit convierte mi valor a minutos, sin eso seria solo milisegundos x defecto
+                .expiresAt(now.plus(jwtExpiration, ChronoUnit.MILLIS)) // application.security.jwt.expiration está en milisegundos
                 .claim("roles", roles)
                 .build();
 

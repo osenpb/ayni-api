@@ -1,5 +1,6 @@
 package com.osen.sistema_reservas.core.reserva;
 
+import com.osen.sistema_reservas.core.reserva.domain.model.EstadoReserva;
 import com.osen.sistema_reservas.auth.domain.model.User;
 import com.osen.sistema_reservas.core.habitacion.application.service.HabitacionService;
 import com.osen.sistema_reservas.core.habitacion.domain.model.Habitacion;
@@ -152,29 +153,27 @@ class ReservaServiceTest {
     @DisplayName("Validacion de fechas")
     class FechaValidacionTests {
 
+        private final jakarta.validation.Validator validator =
+                jakarta.validation.Validation.buildDefaultValidatorFactory().getValidator();
+
         @Test
-        @DisplayName("VALIDATION: Fecha inicio nula lanza ValidationException")
-        void shouldThrowWhenFechaInicioNull() {
-            LocalDate fin = LocalDate.now().plusDays(4);
-            ReservaRequest request = new ReservaRequest(null, fin, List.of(1L));
+        @DisplayName("VALIDATION: Fecha inicio nula es rechazada por Bean Validation")
+        void shouldRejectNullFechaInicio() {
+            ReservaRequest request = new ReservaRequest(null, LocalDate.now().plusDays(4), List.of(1L));
 
-            ValidationException ex = assertThrows(ValidationException.class,
-                    () -> reservaService.reservarHabitaciones(1L, request, user));
+            var violaciones = validator.validate(request);
 
-            assertTrue(ex.getFieldErrors().containsKey("fechaInicio"));
+            assertTrue(violaciones.stream().anyMatch(v -> v.getPropertyPath().toString().equals("fechaInicio")));
         }
 
         @Test
-        @DisplayName("VALIDATION: Lista de habitaciones vacia lanza ValidationException")
-        void shouldThrowWhenHabitacionesEmpty() {
-            LocalDate inicio = LocalDate.now().plusDays(2);
-            LocalDate fin = LocalDate.now().plusDays(4);
-            ReservaRequest request = new ReservaRequest(inicio, fin, List.of());
+        @DisplayName("VALIDATION: Lista de habitaciones vacia es rechazada por Bean Validation")
+        void shouldRejectEmptyHabitaciones() {
+            ReservaRequest request = new ReservaRequest(LocalDate.now().plusDays(2), LocalDate.now().plusDays(4), List.of());
 
-            ValidationException ex = assertThrows(ValidationException.class,
-                    () -> reservaService.reservarHabitaciones(1L, request, user));
+            var violaciones = validator.validate(request);
 
-            assertTrue(ex.getFieldErrors().containsKey("habitacionesIds"));
+            assertTrue(violaciones.stream().anyMatch(v -> v.getPropertyPath().toString().equals("habitacionesIds")));
         }
 
         @Test
@@ -216,11 +215,11 @@ class ReservaServiceTest {
         @DisplayName("Debe calcular correctamente el total: precio * noches * habitaciones")
         void shouldCalculateTotalCorrectly() {
             Habitacion h1 = TestFixtures.createHabitacion(hotel);
-            h1.setPrecio(100.0);
+            h1.setPrecio(java.math.BigDecimal.valueOf(100.0));
             Habitacion h2 = TestFixtures.createHabitacion(hotel);
             h2.setId(2L);
             h2.setNumero("102");
-            h2.setPrecio(150.0);
+            h2.setPrecio(java.math.BigDecimal.valueOf(150.0));
 
             when(hotelService.buscarPorId(1L)).thenReturn(hotel);
             when(habitacionService.buscarPorIds(any())).thenReturn(List.of(h1, h2));
@@ -233,7 +232,7 @@ class ReservaServiceTest {
 
             Reserva result = reservaService.reservarHabitaciones(1L, request, user);
 
-            assertEquals(750.0, result.getTotal());
+            assertEquals(0, new java.math.BigDecimal("750").compareTo(result.getTotal()));
         }
 
         @Test
@@ -250,7 +249,7 @@ class ReservaServiceTest {
 
             Reserva result = reservaService.reservarHabitaciones(1L, request, user);
 
-            assertEquals("PENDIENTE", result.getEstado());
+            assertEquals(EstadoReserva.PENDIENTE, result.getEstado());
         }
     }
 
@@ -267,7 +266,7 @@ class ReservaServiceTest {
 
             Reserva result = reservaService.confirmarPago(2L);
 
-            assertEquals("CONFIRMADA", result.getEstado());
+            assertEquals(EstadoReserva.CONFIRMADA, result.getEstado());
             verify(reservaRepository).save(reserva);
         }
 
@@ -311,14 +310,13 @@ class ReservaServiceTest {
         }
 
         @Test
-        @DisplayName("eliminar debe lanzar EntityNotFoundException si no existe")
-        void shouldThrowWhenEliminarNonExistent() {
-            when(reservaRepository.existsById(999L)).thenReturn(false);
+        @DisplayName("cancelar debe lanzar EntityNotFoundException si no existe")
+        void shouldThrowWhenCancelarNonExistent() {
+            when(reservaRepository.findByIdWithRelations(999L)).thenReturn(Optional.empty());
 
-            EntityNotFoundException ex = assertThrows(EntityNotFoundException.class,
-                    () -> reservaService.eliminar(999L));
+            assertThrows(EntityNotFoundException.class, () -> reservaService.cancelar(999L));
 
-            verify(reservaRepository, never()).deleteById(any());
+            verify(reservaRepository, never()).save(any());
         }
 
         @Test

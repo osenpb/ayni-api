@@ -22,7 +22,7 @@ public class Departamento {
 
     private String detalle;
 
-    @OneToMany(mappedBy = "departamento", cascade = CascadeType.ALL)
+    @OneToMany(mappedBy = "departamento")
     @JsonIgnore
     private List<Hotel> hoteles;
 

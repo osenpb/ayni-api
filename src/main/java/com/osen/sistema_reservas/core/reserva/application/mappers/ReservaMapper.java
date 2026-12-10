@@ -20,7 +20,11 @@ public class ReservaMapper {
                 .map(det -> new DetalleReservaResponse(
                         det.getId(),
                         det.getHabitacion().getId(),
-                        det.getPrecioNoche()
+                        det.getPrecioNoche(),
+                        det.getHabitacion().getNumero(),
+                        det.getHabitacion().getTipoHabitacion() != null
+                                ? det.getHabitacion().getTipoHabitacion().getNombre()
+                                : null
                 ))
                 .toList();
 
@@ -31,7 +35,9 @@ public class ReservaMapper {
                 hotel.getDireccion(),
                 DepartamentoMapper.toDTO(hotel.getDepartamento()),
                 List.of(),
-                hotel.getImagenUrl()
+                hotel.getImagenUrl(),
+                hotel.getLatitud(),
+                hotel.getLongitud()
         );
 
         User user = reserva.getUser();

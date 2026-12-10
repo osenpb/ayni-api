@@ -16,7 +16,9 @@ public class HotelMapper {
                 hotel.getDireccion(),
                 DepartamentoMapper.toDTO(hotel.getDepartamento()),
                 hotel.getHabitaciones().stream().map(HabitacionMapper::toDTO).toList(),
-                hotel.getImagenUrl()
+                hotel.getImagenUrl(),
+                hotel.getLatitud(),
+                hotel.getLongitud()
         );
     }
 }

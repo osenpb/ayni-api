@@ -2,6 +2,7 @@ package com.osen.sistema_reservas.auth.infraestructure.config;
 
 
 import com.osen.sistema_reservas.auth.infraestructure.filters.JwtAuthenticationFilter;
+import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.authentication.AuthenticationManager;
@@ -42,16 +43,27 @@ public class SecurityConfig {
                         .requestMatchers("/api/public/hoteles/**").permitAll()
                         .requestMatchers("/api/public/habitaciones/**").permitAll()
                         .requestMatchers("/api/public/contacto/**").permitAll()
-                        .requestMatchers("/api/public/reservas").permitAll()
-                        .requestMatchers("/api/public/reservas/mias").authenticated()
-                        .requestMatchers("/api/public/reservas/{id:[\\d]+}/pagar").authenticated()
-                        .requestMatchers("/api/public/reservas/{id:[\\d]+}").authenticated()
+                        .requestMatchers("/api/admin/**").hasRole("ADMIN")
+                        .requestMatchers("/api/public/reservas/**").authenticated()
+                        .requestMatchers("/api/public/reservas").authenticated()
                         // Mercado Pago
                         .requestMatchers(HttpMethod.POST, "/api/public/payments/webhook").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/public/payments/checkout-api").authenticated()
                         .anyRequest().authenticated()
+                )
+                .exceptionHandling(ex -> ex
+                        .authenticationEntryPoint((request, response, e) -> {
+                            response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+                            response.setContentType("application/json");
+                            response.getWriter().write("{\"status\":401,\"error\":\"Unauthorized\",\"message\":\"Sesión inválida o expirada\"}");
+                        })
+                        .accessDeniedHandler((request, response, e) -> {
+                            response.setStatus(HttpServletResponse.SC_FORBIDDEN);
+                            response.setContentType("application/json");
+                            response.getWriter().write("{\"status\":403,\"error\":\"Forbidden\",\"message\":\"No tiene permiso para esta operación\"}");
+                        })
                 ).addFilterBefore(jwtAuthenticationFilter,
-                        UsernamePasswordAuthenticationFilter.class);;
+                        UsernamePasswordAuthenticationFilter.class);
 
         return http.build();
     }

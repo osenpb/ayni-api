@@ -6,6 +6,7 @@ import com.osen.sistema_reservas.core.departamento.domain.model.Departamento;
 import com.osen.sistema_reservas.core.departamento.domain.port.out.DepartamentoRepository;
 import com.osen.sistema_reservas.shared.helpers.exceptions.EntityNotFoundException;
 import com.osen.sistema_reservas.core.departamento.application.mappers.DepartamentoMapper;
+import com.osen.sistema_reservas.shared.helpers.exceptions.BusinessException;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
@@ -78,11 +79,16 @@ public class DepartamentoService {
         return departamentoRepository.save(departamento);
     }
 
+    @Transactional
     @CacheEvict(value = "departamentos", allEntries = true)
     public void eliminar(Long depId) {
-        if (!departamentoRepository.existsById(depId)) {
-            throw new EntityNotFoundException("Departamento" + depId);
+        Departamento departamento = departamentoRepository.findById(depId)
+                .orElseThrow(() -> new EntityNotFoundException("Departamento" + depId));
+        if (departamento.getHoteles() != null && !departamento.getHoteles().isEmpty()) {
+            throw new BusinessException(
+                    "No se puede eliminar un departamento que tiene hoteles asociados",
+                    "DEPARTAMENTO_CON_HOTELES");
         }
-        departamentoRepository.deleteById(depId);
+        departamentoRepository.delete(departamento);
     }
 }

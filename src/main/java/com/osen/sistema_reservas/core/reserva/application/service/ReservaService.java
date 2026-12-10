@@ -23,6 +23,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
 
@@ -75,12 +76,18 @@ public class ReservaService {
         return reservaRepository.save(reserva);
     }
 
+    /**
+     * Cancela la reserva (no la borra): conserva el historial y libera las habitaciones.
+     * El reembolso de una reserva ya pagada se gestiona fuera de este servicio.
+     */
     @Transactional
-    public void eliminar(Long id) {
-        if (!reservaRepository.existsById(id)) {
-            throw new EntityNotFoundException("Reserva con ID:" + id);
+    public Reserva cancelar(Long id) {
+        Reserva reserva = buscarPorId(id);
+        if (reserva.getEstado() == EstadoReserva.CANCELADA) {
+            return reserva;
         }
-        reservaRepository.deleteById(id);
+        reserva.setEstado(EstadoReserva.CANCELADA);
+        return reservaRepository.save(reserva);
     }
 
     // ==================== CREAR RESERVA ====================
@@ -92,7 +99,7 @@ public class ReservaService {
         }
 
         Hotel hotel = hotelService.buscarPorId(hotelId);
-        validarFechas(dto.fechaInicio(), dto.fechaFin());
+        validarFechas(dto.fechaInicio(), dto.fechaFin(), true);
 
         List<Habitacion> habitaciones = validarYObtenerHabitaciones(
                 hotel, dto.habitacionesIds(), dto.fechaInicio(), dto.fechaFin());
@@ -123,16 +130,16 @@ public class ReservaService {
     @Transactional
     public Reserva actualizarReservaAdmin(Long id, ReservaAdminUpdateDTO dto) {
         Reserva reserva = buscarPorId(id);
-        validarFechas(dto.fechaInicio(), dto.fechaFin());
+        // El admin puede corregir reservas que ya empezaron: no exige anticipación.
+        validarFechas(dto.fechaInicio(), dto.fechaFin(), false);
+
+        if (dto.hotelId() != null && !dto.hotelId().equals(reserva.getHotel().getId())) {
+            reserva.setHotel(hotelService.buscarPorId(dto.hotelId()));
+        }
 
         reserva.setFechaInicio(dto.fechaInicio());
         reserva.setFechaFin(dto.fechaFin());
         reserva.setEstado(dto.estado());
-
-        if (dto.hotelId() != null && !dto.hotelId().equals(reserva.getHotel().getId())) {
-            Hotel nuevoHotel = hotelService.buscarPorId(dto.hotelId());
-            reserva.setHotel(nuevoHotel);
-        }
 
         actualizarHabitacionesReserva(reserva, dto);
 
@@ -144,7 +151,29 @@ public class ReservaService {
     @Transactional
     public Reserva actualizarFechas(Long id, LocalDate fechaInicio, LocalDate fechaFin) {
         Reserva reserva = buscarPorId(id);
-        validarFechas(fechaInicio, fechaFin);
+
+        if (reserva.getEstado() != EstadoReserva.PENDIENTE) {
+            throw new BusinessException(
+                    "Solo se pueden cambiar las fechas de una reserva pendiente de pago. Estado actual: " + reserva.getEstado(),
+                    "ESTADO_INVALIDO"
+            );
+        }
+
+        validarFechas(fechaInicio, fechaFin, true);
+
+        List<Long> habitacionIds = reserva.getDetalles().stream()
+                .map(d -> d.getHabitacion().getId())
+                .toList();
+        habitacionService.buscarPorIds(habitacionIds); // lock
+
+        for (Long habitacionId : habitacionIds) {
+            if (!habitacionService.estaDisponible(habitacionId, fechaInicio, fechaFin, reserva.getId())) {
+                throw new ConflictException(
+                        "Una de las habitaciones no está disponible para las nuevas fechas",
+                        "HABITACION_NO_DISPONIBLE"
+                );
+            }
+        }
 
         long noches = calcularNoches(fechaInicio, fechaFin);
         BigDecimal nuevoTotal = reserva.getDetalles().stream()
@@ -175,12 +204,29 @@ public class ReservaService {
         return reservaRepository.save(reserva);
     }
 
+    /** Confirma la reserva registrando el pago de Mercado Pago que la respalda. */
+    @Transactional
+    public Reserva confirmarPago(Long id, Long mpPaymentId) {
+        Reserva reserva = buscarPorId(id);
+        reserva.setMpPaymentId(mpPaymentId);
+        if (reserva.getEstado() != EstadoReserva.PENDIENTE) {
+            throw new BusinessException(
+                    "Solo se pueden confirmar reservas pendientes. Estado actual: " + reserva.getEstado(),
+                    "ESTADO_INVALIDO"
+            );
+        }
+        reserva.setEstado(EstadoReserva.CONFIRMADA);
+        return reservaRepository.save(reserva);
+    }
+
     // ==================== MÉTODOS PRIVADOS ====================
 
-    private void validarFechas(LocalDate fechaInicio, LocalDate fechaFin) {
-        LocalDate maniana = LocalDate.now().plusDays(1);
+    private static final ZoneId ZONA_NEGOCIO = ZoneId.of("America/Lima");
 
-        if (fechaInicio.isBefore(maniana)) {
+    private void validarFechas(LocalDate fechaInicio, LocalDate fechaFin, boolean exigirAnticipacion) {
+        LocalDate maniana = LocalDate.now(ZONA_NEGOCIO).plusDays(1);
+
+        if (exigirAnticipacion && fechaInicio.isBefore(maniana)) {
             throw new BusinessException(
                     "Las reservas deben realizarse con al menos 24 horas de anticipación. La fecha mínima de check-in es: " + maniana,
                     "FECHA_MINIMA_24_HORAS"
@@ -241,14 +287,37 @@ public class ReservaService {
     }
 
     private void actualizarHabitacionesReserva(Reserva reserva, ReservaAdminUpdateDTO dto) {
+        List<Long> ids = dto.habitaciones().stream().distinct().toList();
+        List<Habitacion> habitaciones = habitacionService.buscarPorIds(ids);
+
+        if (habitaciones.size() != ids.size()) {
+            throw new EntityNotFoundException("Una o más habitaciones no fueron encontradas");
+        }
+
+        Long hotelId = reserva.getHotel().getId();
+        boolean ocupa = dto.estado() != EstadoReserva.CANCELADA;
+
+        for (Habitacion h : habitaciones) {
+            if (!h.getHotel().getId().equals(hotelId)) {
+                throw new BusinessException(
+                        String.format("La habitación %s no pertenece al hotel de la reserva", h.getNumero()),
+                        "HABITACION_HOTEL_INCORRECTO"
+                );
+            }
+            if (ocupa && !habitacionService.estaDisponible(h.getId(), dto.fechaInicio(), dto.fechaFin(), reserva.getId())) {
+                throw new ConflictException(
+                        String.format("La habitación %s no está disponible para las fechas seleccionadas", h.getNumero()),
+                        "HABITACION_NO_DISPONIBLE"
+                );
+            }
+        }
+
         reserva.getDetalles().clear();
 
         long noches = calcularNoches(dto.fechaInicio(), dto.fechaFin());
         BigDecimal total = BigDecimal.ZERO;
 
-        for (Long idHab : dto.habitaciones()) {
-            Habitacion h = habitacionService.buscarPorId(idHab);
-
+        for (Habitacion h : habitaciones) {
             DetalleReserva det = new DetalleReserva();
             det.setReserva(reserva);
             det.setHabitacion(h);

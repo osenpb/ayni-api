@@ -58,7 +58,7 @@ public class DashboardService {
     private List<ReservaEstadoDTO> calcularReservasPorEstado() {
         Map<String, Long> counts = reservaRepository.countGroupByEstado().stream()
                 .collect(Collectors.toMap(
-                        row -> (String) row[0],
+                        row -> String.valueOf(row[0]), // r.estado llega como enum
                         row -> ((Number) row[1]).longValue()
                 ));
 
@@ -94,7 +94,7 @@ public class DashboardService {
         Map<YearMonth, BigDecimal> sums = reservaRepository.sumIngresosGroupByMes(desde).stream()
                 .collect(Collectors.toMap(
                         row -> YearMonth.of(((Number) row[0]).intValue(), ((Number) row[1]).intValue()),
-                        row -> (BigDecimal) row[2]
+                        row -> toBigDecimal(row[2])
                 ));
 
         List<IngresoMensualDTO> resultado = new ArrayList<>();
@@ -129,6 +129,13 @@ public class DashboardService {
                 r.getFechaInicio(), r.getFechaFin(),
                 r.getTotal(), r.getEstado()
         );
+    }
+
+    private static BigDecimal toBigDecimal(Object valor) {
+        if (valor instanceof BigDecimal bd) {
+            return bd;
+        }
+        return valor == null ? BigDecimal.ZERO : new BigDecimal(valor.toString());
     }
 
     private String formatMonth(YearMonth mes) {

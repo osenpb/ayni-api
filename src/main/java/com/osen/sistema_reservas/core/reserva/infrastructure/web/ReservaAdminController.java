@@ -50,7 +50,7 @@ public class ReservaAdminController {
 
     @DeleteMapping("/{id}")
     public ResponseEntity<MessageResponse> eliminar(@PathVariable Long id) {
-        reservaService.eliminar(id);
-        return ResponseEntity.ok(MessageResponse.of("Reserva eliminada correctamente"));
+        reservaService.cancelar(id);
+        return ResponseEntity.ok(MessageResponse.of("Reserva cancelada correctamente"));
     }
 }

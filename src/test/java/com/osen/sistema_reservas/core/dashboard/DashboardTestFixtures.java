@@ -1,5 +1,7 @@
 package com.osen.sistema_reservas.core.dashboard;
 
+import com.osen.sistema_reservas.core.reserva.domain.model.EstadoReserva;
+
 import com.osen.sistema_reservas.auth.domain.model.Role;
 import com.osen.sistema_reservas.auth.domain.model.User;
 import com.osen.sistema_reservas.core.departamento.domain.model.Departamento;
@@ -57,8 +59,8 @@ public class DashboardTestFixtures {
         reserva.setFechaReserva(LocalDate.now());
         reserva.setFechaInicio(LocalDate.now().plusDays(1));
         reserva.setFechaFin(LocalDate.now().plusDays(3));
-        reserva.setTotal(200.0);
-        reserva.setEstado("CONFIRMADA");
+        reserva.setTotal(java.math.BigDecimal.valueOf(200.0));
+        reserva.setEstado(EstadoReserva.CONFIRMADA);
         reserva.setHotel(hotel);
         reserva.setUser(user);
         reserva.setDetalles(new ArrayList<>());
@@ -80,13 +82,13 @@ public class DashboardTestFixtures {
         for (int i = 0; i < 5; i++) {
             Reserva r = createReserva(hotel, user);
             r.setId((long) i);
-            r.setEstado("CONFIRMADA");
+            r.setEstado(EstadoReserva.CONFIRMADA);
             reservas.add(r);
         }
         for (int i = 5; i < 10; i++) {
             Reserva r = createReserva(hotel, user);
             r.setId((long) i);
-            r.setEstado("PENDIENTE");
+            r.setEstado(EstadoReserva.PENDIENTE);
             reservas.add(r);
         }
         return reservas;
@@ -97,20 +99,20 @@ public class DashboardTestFixtures {
         for (int i = 0; i < 3; i++) {
             Reserva r = createReserva(hotel, user);
             r.setId((long) i);
-            r.setTotal(100.0 + i * 50);
-            r.setEstado("CONFIRMADA");
+            r.setTotal(java.math.BigDecimal.valueOf(100.0 + i * 50));
+            r.setEstado(EstadoReserva.CONFIRMADA);
             reservas.add(r);
         }
         Reserva cancelada = createReserva(hotel, user);
         cancelada.setId(100L);
-        cancelada.setTotal(500.0);
-        cancelada.setEstado("CANCELADA");
+        cancelada.setTotal(java.math.BigDecimal.valueOf(500.0));
+        cancelada.setEstado(EstadoReserva.CANCELADA);
         reservas.add(cancelada);
 
         Reserva pendiente = createReserva(hotel, user);
         pendiente.setId(101L);
-        pendiente.setTotal(300.0);
-        pendiente.setEstado("PENDIENTE");
+        pendiente.setTotal(java.math.BigDecimal.valueOf(300.0));
+        pendiente.setEstado(EstadoReserva.PENDIENTE);
         reservas.add(pendiente);
 
         return reservas;

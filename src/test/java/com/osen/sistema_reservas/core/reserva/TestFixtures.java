@@ -1,5 +1,8 @@
 package com.osen.sistema_reservas.core.reserva;
 
+import com.osen.sistema_reservas.core.reserva.domain.model.EstadoReserva;
+import com.osen.sistema_reservas.core.habitacion.domain.model.EstadoHabitacion;
+
 import com.osen.sistema_reservas.auth.domain.model.Role;
 import com.osen.sistema_reservas.auth.domain.model.User;
 import com.osen.sistema_reservas.core.departamento.domain.model.Departamento;
@@ -67,8 +70,8 @@ public class TestFixtures {
         Habitacion hab = new Habitacion();
         hab.setId(1L);
         hab.setNumero("101");
-        hab.setEstado("DISPONIBLE");
-        hab.setPrecio(100.0);
+        hab.setEstado(EstadoHabitacion.DISPONIBLE);
+        hab.setPrecio(java.math.BigDecimal.valueOf(100.0));
         hab.setTipoHabitacion(createTipoHabitacion());
         hab.setHotel(hotel);
         return hab;
@@ -78,7 +81,7 @@ public class TestFixtures {
         Habitacion hab = createHabitacion(hotel);
         hab.setId(2L);
         hab.setNumero("102");
-        hab.setEstado("OCUPADA");
+        hab.setEstado(EstadoHabitacion.OCUPADA);
         return hab;
     }
 
@@ -88,8 +91,8 @@ public class TestFixtures {
         reserva.setFechaReserva(LocalDate.now());
         reserva.setFechaInicio(LocalDate.now().plusDays(1));
         reserva.setFechaFin(LocalDate.now().plusDays(3));
-        reserva.setTotal(200.0);
-        reserva.setEstado("CONFIRMADA");
+        reserva.setTotal(java.math.BigDecimal.valueOf(200.0));
+        reserva.setEstado(EstadoReserva.CONFIRMADA);
         reserva.setHotel(hotel);
         reserva.setUser(user);
         reserva.setDetalles(new ArrayList<>());
@@ -99,8 +102,8 @@ public class TestFixtures {
     public static Reserva createReservaPendiente(Hotel hotel, User user) {
         Reserva reserva = createReserva(hotel, user);
         reserva.setId(2L);
-        reserva.setEstado("PENDIENTE");
-        reserva.setTotal(150.0);
+        reserva.setEstado(EstadoReserva.PENDIENTE);
+        reserva.setTotal(java.math.BigDecimal.valueOf(150.0));
         return reserva;
     }
 

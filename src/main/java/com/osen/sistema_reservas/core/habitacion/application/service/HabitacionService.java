@@ -31,8 +31,13 @@ public class HabitacionService {
         return habitacionRepository.findById(id);
     }
 
+    /** Debe llamarse dentro de una transacción: toma un lock de escritura sobre las habitaciones. */
     public List<Habitacion> buscarPorIds(List<Long> ids) {
-        return habitacionRepository.findAllById(ids);
+        return habitacionRepository.findByIdInForUpdate(ids);
+    }
+
+    public boolean tieneReservas(Long habitacionId) {
+        return habitacionRepository.contarDetallesPorHabitacion(habitacionId) > 0;
     }
 
     public List<Habitacion> buscarPorHotelId(Long hotelId) {
@@ -55,8 +60,13 @@ public class HabitacionService {
     }
 
     public boolean estaDisponible(Long habitacionId, LocalDate inicio, LocalDate fin) {
+        return estaDisponible(habitacionId, inicio, fin, null);
+    }
+
+    /** Igual que la anterior, ignorando una reserva (la que se está editando). */
+    public boolean estaDisponible(Long habitacionId, LocalDate inicio, LocalDate fin, Long excluirReservaId) {
         int conflictos = habitacionRepository
-                .contarReservasPorHabitacionYFechas(habitacionId, inicio, fin);
+                .contarReservasPorHabitacionYFechas(habitacionId, inicio, fin, excluirReservaId);
         return conflictos == 0;
     }
 }

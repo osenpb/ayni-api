@@ -37,6 +37,12 @@ public class Hotel {
 
     private String imagenUrl;
 
+    @Column(precision = 9, scale = 6)
+    private BigDecimal latitud;
+
+    @Column(precision = 9, scale = 6)
+    private BigDecimal longitud;
+
     public BigDecimal getPrecioMinimo() {
         if (habitaciones == null || habitaciones.isEmpty()) return BigDecimal.ZERO;
         return habitaciones.stream()

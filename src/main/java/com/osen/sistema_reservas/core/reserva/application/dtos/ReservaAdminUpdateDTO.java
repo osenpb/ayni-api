@@ -8,11 +8,9 @@ import java.util.List;
 
 public record ReservaAdminUpdateDTO(
         @NotNull(message = "La fecha de inicio es requerida")
-        @FutureOrPresent(message = "La fecha de inicio debe ser hoy o en el futuro")
         LocalDate fechaInicio,
 
         @NotNull(message = "La fecha de fin es requerida")
-        @Future(message = "La fecha de fin debe ser en el futuro")
         LocalDate fechaFin,
 
         @NotNull(message = "El estado es requerido")

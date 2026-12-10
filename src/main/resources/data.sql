@@ -275,3 +275,23 @@ INSERT IGNORE INTO habitacion (id, estado, numero, precio, hotel_id, tipo_id) VA
 (142, 'DISPONIBLE', '101', 150, 50, 1),
 (143, 'DISPONIBLE', '102', 200, 50, 2),
 (144, 'MANTENIMIENTO', '103', 350, 50, 3);
+
+-- =====================================================
+-- COORDENADAS DE HOTELES (mapa de la pantalla principal)
+-- Solo completa los que aún no tienen; el desplazamiento por id separa los puntos de una misma ciudad.
+-- =====================================================
+UPDATE hotel h JOIN (
+    SELECT 1 AS dep, -12.046400 AS lat, -77.042800 AS lng UNION ALL
+    SELECT 2, -13.531900, -71.967500 UNION ALL
+    SELECT 3, -16.409000, -71.537500 UNION ALL
+    SELECT 4,  -9.527800, -77.527800 UNION ALL
+    SELECT 5,  -3.743700, -73.251600 UNION ALL
+    SELECT 6,  -5.194500, -80.632800 UNION ALL
+    SELECT 7,  -8.111600, -79.028800 UNION ALL
+    SELECT 8, -14.067800, -75.728600 UNION ALL
+    SELECT 9, -15.840200, -70.021900 UNION ALL
+    SELECT 10, -7.163800, -78.500300
+) c ON c.dep = h.departamento_id
+SET h.latitud  = c.lat + ((h.id % 7) - 3) * 0.006,
+    h.longitud = c.lng + ((h.id % 5) - 2) * 0.007
+WHERE h.latitud IS NULL OR h.longitud IS NULL;

@@ -5,7 +5,11 @@ import com.osen.sistema_reservas.auth.application.mappers.AuthMapper;
 import com.osen.sistema_reservas.auth.domain.model.User;
 import com.osen.sistema_reservas.auth.domain.port.in.AuthService;
 import com.osen.sistema_reservas.auth.domain.port.in.UserService;
+import com.osen.sistema_reservas.auth.application.services.PasswordResetService;
 import com.osen.sistema_reservas.auth.infraestructure.dtos.AuthResponse;
+import com.osen.sistema_reservas.auth.infraestructure.dtos.ForgotPasswordRequest;
+import com.osen.sistema_reservas.auth.infraestructure.dtos.ResetPasswordRequest;
+import com.osen.sistema_reservas.shared.helpers.dtos.MessageResponse;
 import com.osen.sistema_reservas.auth.infraestructure.dtos.LoginRequest;
 import com.osen.sistema_reservas.auth.infraestructure.dtos.RegisterRequest;
 import com.osen.sistema_reservas.auth.infraestructure.dtos.UserResponse;
@@ -33,8 +37,10 @@ public class AuthController {
     private final AuthService authService;
     private final AuthenticationManager authenticationManager;
     private final UserService userService;
+    private final PasswordResetService passwordResetService;
 
-    public AuthController(AuthService authService, AuthenticationManager authenticationManager, UserService userService) {
+    public AuthController(AuthService authService, AuthenticationManager authenticationManager, UserService userService, PasswordResetService passwordResetService) {
+        this.passwordResetService = passwordResetService;
         this.authService = authService;
         this.authenticationManager = authenticationManager;
         this.userService = userService;
@@ -73,6 +79,20 @@ public class AuthController {
         } catch (BadCredentialsException e) {
             throw new BadCredentialsException("No existe el usuario {}", e);
         }
+    }
+
+    @PostMapping("/forgot-password")
+    public ResponseEntity<MessageResponse> olvideMiClave(@RequestBody @Valid ForgotPasswordRequest request) {
+        passwordResetService.solicitar(request.email());
+        // Misma respuesta exista o no la cuenta, para no revelar qué correos están registrados.
+        return ResponseEntity.ok(MessageResponse.of(
+                "Si el correo está registrado, te enviamos un enlace para restablecer tu contraseña."));
+    }
+
+    @PostMapping("/reset-password")
+    public ResponseEntity<MessageResponse> restablecerClave(@RequestBody @Valid ResetPasswordRequest request) {
+        passwordResetService.restablecer(request.token(), request.password());
+        return ResponseEntity.ok(MessageResponse.of("Contraseña actualizada. Ya puedes iniciar sesión."));
     }
 
     @GetMapping("/saludo")

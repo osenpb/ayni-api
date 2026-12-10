@@ -1,5 +1,7 @@
 package com.osen.sistema_reservas.core.hotel;
 
+import com.osen.sistema_reservas.core.habitacion.domain.model.EstadoHabitacion;
+
 import com.osen.sistema_reservas.core.departamento.application.service.DepartamentoService;
 import com.osen.sistema_reservas.core.departamento.domain.model.Departamento;
 import com.osen.sistema_reservas.core.habitacion.application.dtos.HabitacionResponse;
@@ -75,8 +77,8 @@ class HotelServiceTest {
         habitacion = new Habitacion();
         habitacion.setId(1L);
         habitacion.setNumero("101");
-        habitacion.setEstado("DISPONIBLE");
-        habitacion.setPrecio(100.0);
+        habitacion.setEstado(EstadoHabitacion.DISPONIBLE);
+        habitacion.setPrecio(java.math.BigDecimal.valueOf(100.0));
         habitacion.setHotel(hotel);
         habitacion.setTipoHabitacion(tipoHabitacion);
     }
@@ -93,8 +95,8 @@ class HotelServiceTest {
                 Habitacion h = new Habitacion();
                 h.setId((long) (i + 1));
                 h.setNumero("10" + (i + 1));
-                h.setEstado("DISPONIBLE");
-                h.setPrecio(100.0);
+                h.setEstado(EstadoHabitacion.DISPONIBLE);
+                h.setPrecio(java.math.BigDecimal.valueOf(100.0));
                 h.setHotel(hotel);
                 h.setTipoHabitacion(tipoHabitacion);
                 habitaciones.add(h);
@@ -173,7 +175,7 @@ class HotelServiceTest {
         @Test
         @DisplayName("guardar valida nombre requerido")
         void shouldValidateNombreRequerido() {
-            HotelRequest request = new HotelRequest("", "Av. Direccion", 1L, List.of(), null);
+            HotelRequest request = new HotelRequest("", "Av. Direccion", 1L, List.of(), null, null, null);
 
             ValidationException ex = assertThrows(ValidationException.class,
                     () -> hotelService.guardar(request));
@@ -184,7 +186,7 @@ class HotelServiceTest {
         @Test
         @DisplayName("guardar valida departamento requerido")
         void shouldValidateDepartamentoRequerido() {
-            HotelRequest request = new HotelRequest("Hotel", "Av. Direccion", null, List.of(), null);
+            HotelRequest request = new HotelRequest("Hotel", "Av. Direccion", null, List.of(), null, null, null);
 
             ValidationException ex = assertThrows(ValidationException.class,
                     () -> hotelService.guardar(request));

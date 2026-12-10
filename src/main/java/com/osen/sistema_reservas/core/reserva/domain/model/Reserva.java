@@ -12,6 +12,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 @Entity
+@org.hibernate.annotations.Check(name = "chk_reserva_fechas", constraints = "fecha_fin > fecha_inicio")
+@org.hibernate.annotations.Check(name = "chk_reserva_total", constraints = "total >= 0")
 @Table(name = "reserva", indexes = {
     @Index(name = "idx_reserva_hotel", columnList = "hotel_id"),
     @Index(name = "idx_reserva_user", columnList = "user_id"),
@@ -41,6 +43,10 @@ public class Reserva {
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private EstadoReserva estado;
+
+    /** ID del pago aprobado en Mercado Pago (null mientras no se haya pagado). */
+    @Column(name = "mp_payment_id", unique = true)
+    private Long mpPaymentId;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "user_id", nullable = false)
@@ -85,6 +91,8 @@ public class Reserva {
     public void setTotal(BigDecimal total) { this.total = total; }
     public EstadoReserva getEstado() { return estado; }
     public void setEstado(EstadoReserva estado) { this.estado = estado; }
+    public Long getMpPaymentId() { return mpPaymentId; }
+    public void setMpPaymentId(Long mpPaymentId) { this.mpPaymentId = mpPaymentId; }
     public User getUser() { return user; }
     public void setUser(User user) { this.user = user; }
     public List<DetalleReserva> getDetalles() { return detalles; }

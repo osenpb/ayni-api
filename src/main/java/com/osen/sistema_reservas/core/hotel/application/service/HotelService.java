@@ -9,6 +9,8 @@ import com.osen.sistema_reservas.core.hotel.application.dtos.HotelRequest;
 import com.osen.sistema_reservas.core.hotel.application.dtos.HotelResponse;
 import com.osen.sistema_reservas.core.hotel.domain.model.Hotel;
 import com.osen.sistema_reservas.core.hotel.domain.port.out.HotelRepository;
+import com.osen.sistema_reservas.core.reserva.domain.port.out.ReservaRepository;
+import com.osen.sistema_reservas.shared.helpers.exceptions.BusinessException;
 import com.osen.sistema_reservas.core.tipoHabitacion.domain.model.TipoHabitacion;
 import com.osen.sistema_reservas.core.tipoHabitacion.application.service.TipoHabitacionService;
 import com.osen.sistema_reservas.shared.helpers.exceptions.EntityNotFoundException;
@@ -29,8 +31,10 @@ public class HotelService {
     private final DepartamentoService departamentoService;
     private final TipoHabitacionService tipoHabitacionService;
     private final HabitacionService habitacionService;
+    private final ReservaRepository reservaRepository;
 
-    public HotelService(HotelRepository hotelRepository, DepartamentoService departamentoService, TipoHabitacionService tipoHabitacionService, HabitacionService habitacionService) {
+    public HotelService(HotelRepository hotelRepository, DepartamentoService departamentoService, TipoHabitacionService tipoHabitacionService, HabitacionService habitacionService, ReservaRepository reservaRepository) {
+        this.reservaRepository = reservaRepository;
         this.hotelRepository = hotelRepository;
         this.departamentoService = departamentoService;
         this.tipoHabitacionService = tipoHabitacionService;
@@ -84,6 +88,12 @@ public class HotelService {
         hotel.setDireccion(hotelRequest.direccion());
         hotel.setDepartamento(departamento);
         hotel.setImagenUrl(hotelRequest.imagenUrl());
+        hotel.setLatitud(hotelRequest.latitud());
+        hotel.setLongitud(hotelRequest.longitud());
+        hotel.setHabitaciones(new java.util.ArrayList<>());
+        if (hotelRequest.habitaciones() != null) {
+            sincronizarHabitaciones(hotel, hotelRequest);
+        }
 
         return hotelRepository.save(hotel);
     }
@@ -106,12 +116,15 @@ public class HotelService {
         hotel.setDireccion(hotelRequest.direccion());
         hotel.setDepartamento(departamento);
 
+        hotel.setLatitud(hotelRequest.latitud());
+        hotel.setLongitud(hotelRequest.longitud());
+
         if (hotelRequest.imagenUrl() != null) {
             hotel.setImagenUrl(hotelRequest.imagenUrl());
         }
 
         if (hotelRequest.habitaciones() != null && !hotelRequest.habitaciones().isEmpty()) {
-            actualizarHabitaciones(hotel, hotelRequest);
+            sincronizarHabitaciones(hotel, hotelRequest);
         }
 
         return hotelRepository.save(hotel);
@@ -128,6 +141,11 @@ public class HotelService {
     public void eliminar(Long id) {
         if (!hotelRepository.existsById(id)) {
             throw new EntityNotFoundException("Hotel con ID " + id);
+        }
+        if (reservaRepository.existsByHotelId(id)) {
+            throw new BusinessException(
+                    "No se puede eliminar un hotel que tiene reservas registradas",
+                    "HOTEL_CON_RESERVAS");
         }
         hotelRepository.deleteById(id);
     }
@@ -161,22 +179,46 @@ public class HotelService {
         }
     }
 
-    private void actualizarHabitaciones(Hotel hotel, HotelRequest hotelRequest) {
-        hotel.getHabitaciones().clear();
+    /**
+     * Sincroniza las habitaciones por número: actualiza las existentes, crea las nuevas y
+     * elimina las que ya no vienen, salvo que tengan reservas (no se pierde historial).
+     */
+    private void sincronizarHabitaciones(Hotel hotel, HotelRequest hotelRequest) {
+        if (hotel.getHabitaciones() == null) {
+            hotel.setHabitaciones(new java.util.ArrayList<>());
+        }
+        java.util.Map<String, Habitacion> existentes = new java.util.HashMap<>();
+        for (Habitacion h : hotel.getHabitaciones()) {
+            existentes.put(h.getNumero(), h);
+        }
 
-        List<Habitacion> nuevasHabitaciones = hotelRequest.habitaciones().stream().map(habReq -> {
-            Habitacion hab = new Habitacion();
-            hab.setHotel(hotel);
-            hab.setNumero(habReq.numero());
+        java.util.Set<String> numerosNuevos = new java.util.HashSet<>();
+        for (var habReq : hotelRequest.habitaciones()) {
+            if (!numerosNuevos.add(habReq.numero())) {
+                throw new ValidationException("habitaciones", "Número de habitación repetido: " + habReq.numero());
+            }
+            Habitacion hab = existentes.get(habReq.numero());
+            if (hab == null) {
+                hab = new Habitacion();
+                hab.setHotel(hotel);
+                hab.setNumero(habReq.numero());
+                hotel.getHabitaciones().add(hab);
+            }
             hab.setEstado(habReq.estado());
             hab.setPrecio(habReq.precio());
-
             TipoHabitacion tipo = tipoHabitacionService.buscarPorId(habReq.tipoHabitacionId());
             hab.setTipoHabitacion(tipo);
+        }
 
-            return hab;
-        }).toList();
-
-        hotel.getHabitaciones().addAll(nuevasHabitaciones);
+        for (Habitacion h : existentes.values()) {
+            if (!numerosNuevos.contains(h.getNumero())) {
+                if (h.getId() != null && habitacionService.tieneReservas(h.getId())) {
+                    throw new BusinessException(
+                            "No se puede quitar la habitación " + h.getNumero() + " porque tiene reservas. Márquela como no disponible.",
+                            "HABITACION_CON_RESERVAS");
+                }
+                hotel.getHabitaciones().remove(h);
+            }
+        }
     }
 }

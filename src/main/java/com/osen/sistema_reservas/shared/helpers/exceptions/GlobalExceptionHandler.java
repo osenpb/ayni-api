@@ -189,6 +189,25 @@ public class GlobalExceptionHandler {
     }
 
 
+    @ExceptionHandler({org.springframework.web.servlet.resource.NoResourceFoundException.class,
+            org.springframework.web.HttpRequestMethodNotSupportedException.class})
+    public ResponseEntity<ErrorResponse> handleRutaNoDisponible(
+            Exception ex, HttpServletRequest request) {
+
+        HttpStatus status = ex instanceof org.springframework.web.HttpRequestMethodNotSupportedException
+                ? HttpStatus.METHOD_NOT_ALLOWED : HttpStatus.NOT_FOUND;
+
+        ErrorResponse error = ErrorResponse.builder()
+                .timestamp(LocalDateTime.now())
+                .status(status.value())
+                .error(status.getReasonPhrase())
+                .message("Recurso o método no disponible")
+                .path(request.getRequestURI())
+                .build();
+
+        return ResponseEntity.status(status).body(error);
+    }
+
     @ExceptionHandler(RuntimeException.class)
     public ResponseEntity<ErrorResponse> handleRuntimeException(
             RuntimeException ex, HttpServletRequest request) {
@@ -199,7 +218,7 @@ public class GlobalExceptionHandler {
                 .timestamp(LocalDateTime.now())
                 .status(HttpStatus.INTERNAL_SERVER_ERROR.value())
                 .error("Internal Server Error")
-                .message(ex.getMessage())
+                .message("Ha ocurrido un error inesperado. Por favor, intente más tarde.")
                 .path(request.getRequestURI())
                 .build();
 
@@ -210,10 +229,12 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ErrorResponse> dataIntegrityViolationException(
             DataIntegrityViolationException ex, HttpServletRequest request) {
 
-        String message = ex.getMostSpecificCause().getMessage();
+        String message = String.valueOf(ex.getMostSpecificCause().getMessage());
         String userMessage = "Datos duplicados";
 
-        if (message.contains("dni")) {
+        if (message.toLowerCase().contains("foreign key")) {
+            userMessage = "La operación no es posible porque hay registros asociados";
+        } else if (message.contains("dni")) {
             userMessage = "El DNI ya está registrado";
         } else if (message.contains("email")) {
             userMessage = "El correo electrónico ya está registrado";

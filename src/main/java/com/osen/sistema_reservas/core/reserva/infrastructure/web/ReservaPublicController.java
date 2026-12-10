@@ -40,8 +40,11 @@ public class ReservaPublicController {
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<ReservaResponse> obtener(@PathVariable Long id) {
+    public ResponseEntity<ReservaResponse> obtener(
+            @PathVariable Long id,
+            @AuthenticationPrincipal User user) {
         Reserva reserva = reservaService.buscarPorId(id);
+        validarPropietarioOAdmin(reserva, user);
         return ResponseEntity.ok(ReservaMapper.toDTO(reserva));
     }
 
@@ -58,18 +61,6 @@ public class ReservaPublicController {
         }
 
         return ResponseEntity.ok(ReservaMapper.toListResponseList(reservas));
-    }
-
-    @PatchMapping("/{id}/pagar")
-    public ResponseEntity<MessageResponse> pagar(
-            @PathVariable Long id,
-            @AuthenticationPrincipal User user) {
-
-        Reserva reserva = reservaService.buscarPorId(id);
-        validarPropietario(reserva, user);
-
-        Reserva reservaConfirmada = reservaService.confirmarPago(id);
-        return ResponseEntity.ok(MessageResponse.of("Pago confirmado exitosamente. Reserva #" + reservaConfirmada.getId()));
     }
 
     @PutMapping("/{id}")
@@ -93,12 +84,19 @@ public class ReservaPublicController {
         Reserva reserva = reservaService.buscarPorId(id);
         validarPropietario(reserva, user);
 
-        reservaService.eliminar(id);
+        reservaService.cancelar(id);
         return ResponseEntity.ok(MessageResponse.of("Reserva cancelada exitosamente"));
     }
 
+    private void validarPropietarioOAdmin(Reserva reserva, User user) {
+        boolean admin = user != null && user.getRole() != null && "ADMIN".equals(user.getRole().getRolename());
+        if (!admin) {
+            validarPropietario(reserva, user);
+        }
+    }
+
     private void validarPropietario(Reserva reserva, User user) {
-        if (reserva.getUser() == null || !reserva.getUser().getId().equals(user.getId())) {
+        if (reserva.getUser() == null || user == null || !reserva.getUser().getId().equals(user.getId())) {
             throw new ForbiddenException("No tiene permiso sobre esta reserva");
         }
     }
