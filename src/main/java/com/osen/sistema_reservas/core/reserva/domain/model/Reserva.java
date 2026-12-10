@@ -8,6 +8,7 @@ import org.hibernate.annotations.CreationTimestamp;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -47,6 +48,18 @@ public class Reserva {
     /** ID del pago aprobado en Mercado Pago (null mientras no se haya pagado). */
     @Column(name = "mp_payment_id", unique = true)
     private Long mpPaymentId;
+
+    /** Momento exacto de creación; permite caducar las reservas que nunca se pagaron. */
+    @CreationTimestamp
+    @Column(updatable = false)
+    private LocalDateTime creadaEn;
+
+    /** Por qué se canceló (visible para el huésped). Null si no está cancelada. */
+    @Column(length = 500)
+    private String motivoCancelacion;
+
+    /** true si la canceló el hotel/administración; false o null si fue el huésped o el sistema. */
+    private Boolean canceladaPorHotel;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "user_id", nullable = false)
@@ -93,6 +106,11 @@ public class Reserva {
     public void setEstado(EstadoReserva estado) { this.estado = estado; }
     public Long getMpPaymentId() { return mpPaymentId; }
     public void setMpPaymentId(Long mpPaymentId) { this.mpPaymentId = mpPaymentId; }
+    public LocalDateTime getCreadaEn() { return creadaEn; }
+    public String getMotivoCancelacion() { return motivoCancelacion; }
+    public void setMotivoCancelacion(String motivoCancelacion) { this.motivoCancelacion = motivoCancelacion; }
+    public Boolean getCanceladaPorHotel() { return canceladaPorHotel; }
+    public void setCanceladaPorHotel(Boolean canceladaPorHotel) { this.canceladaPorHotel = canceladaPorHotel; }
     public User getUser() { return user; }
     public void setUser(User user) { this.user = user; }
     public List<DetalleReserva> getDetalles() { return detalles; }

@@ -11,6 +11,7 @@ import com.osen.sistema_reservas.core.reserva.application.dtos.ReservaListRespon
 import com.osen.sistema_reservas.core.reserva.application.dtos.ReservaRequest;
 import com.osen.sistema_reservas.core.reserva.domain.model.EstadoReserva;
 import com.osen.sistema_reservas.core.reserva.domain.model.Reserva;
+import com.osen.sistema_reservas.core.reserva.domain.port.out.ReservaNotifier;
 import com.osen.sistema_reservas.core.reserva.domain.port.out.ReservaRepository;
 import com.osen.sistema_reservas.shared.helpers.exceptions.BusinessException;
 import com.osen.sistema_reservas.shared.helpers.exceptions.ConflictException;
@@ -23,6 +24,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
@@ -33,11 +35,14 @@ public class ReservaService {
     private final ReservaRepository reservaRepository;
     private final HotelService hotelService;
     private final HabitacionService habitacionService;
+    private final ReservaNotifier notifier;
 
-    public ReservaService(ReservaRepository reservaRepository, HotelService hotelService, HabitacionService habitacionService) {
+    public ReservaService(ReservaRepository reservaRepository, HotelService hotelService,
+                          HabitacionService habitacionService, ReservaNotifier notifier) {
         this.reservaRepository = reservaRepository;
         this.hotelService = hotelService;
         this.habitacionService = habitacionService;
+        this.notifier = notifier;
     }
 
     @Transactional(readOnly = true)
@@ -87,7 +92,46 @@ public class ReservaService {
             return reserva;
         }
         reserva.setEstado(EstadoReserva.CANCELADA);
+        reserva.setCanceladaPorHotel(false);
         return reservaRepository.save(reserva);
+    }
+
+    /**
+     * Cancelación decidida por el hotel: exige un motivo, que queda en la reserva y se le comunica
+     * al huésped por correo. Si ya estaba cancelada no vuelve a avisar.
+     */
+    @Transactional
+    public Reserva cancelarPorHotel(Long id, String motivo) {
+        if (motivo == null || motivo.isBlank()) {
+            throw new ValidationException("motivo", "Indica el motivo de la cancelación");
+        }
+        Reserva reserva = buscarPorId(id);
+        if (reserva.getEstado() == EstadoReserva.CANCELADA) {
+            return reserva;
+        }
+        marcarCanceladaPorHotel(reserva, motivo);
+        Reserva guardada = reservaRepository.save(reserva);
+        notifier.reservaCanceladaPorHotel(guardada);
+        return guardada;
+    }
+
+    private void marcarCanceladaPorHotel(Reserva reserva, String motivo) {
+        reserva.setEstado(EstadoReserva.CANCELADA);
+        reserva.setMotivoCancelacion(motivo.trim());
+        reserva.setCanceladaPorHotel(true);
+    }
+
+    /** Libera las fechas de las reservas que no se pagaron dentro del plazo. Devuelve cuántas caducó. */
+    @Transactional
+    public int caducarPendientesSinPago(LocalDateTime limite) {
+        List<Reserva> vencidas = reservaRepository.findByEstadoAndCreadaEnBefore(EstadoReserva.PENDIENTE, limite);
+        for (Reserva r : vencidas) {
+            r.setEstado(EstadoReserva.CANCELADA);
+            r.setMotivoCancelacion("El pago no se completó a tiempo");
+            r.setCanceladaPorHotel(false);
+        }
+        reservaRepository.saveAll(vencidas);
+        return vencidas.size();
     }
 
     // ==================== CREAR RESERVA ====================
@@ -137,13 +181,29 @@ public class ReservaService {
             reserva.setHotel(hotelService.buscarPorId(dto.hotelId()));
         }
 
+        boolean nuevaCancelacion = dto.estado() == EstadoReserva.CANCELADA
+                && reserva.getEstado() != EstadoReserva.CANCELADA;
+        if (nuevaCancelacion && (dto.motivo() == null || dto.motivo().isBlank())) {
+            throw new ValidationException("motivo", "Indica el motivo de la cancelación");
+        }
+
         reserva.setFechaInicio(dto.fechaInicio());
         reserva.setFechaFin(dto.fechaFin());
         reserva.setEstado(dto.estado());
+        if (nuevaCancelacion) {
+            marcarCanceladaPorHotel(reserva, dto.motivo());
+        } else if (dto.estado() != EstadoReserva.CANCELADA) {
+            reserva.setMotivoCancelacion(null);
+            reserva.setCanceladaPorHotel(null);
+        }
 
         actualizarHabitacionesReserva(reserva, dto);
 
-        return reservaRepository.save(reserva);
+        Reserva guardada = reservaRepository.save(reserva);
+        if (nuevaCancelacion) {
+            notifier.reservaCanceladaPorHotel(guardada);
+        }
+        return guardada;
     }
 
     // ==================== ACTUALIZAR FECHAS (PÚBLICO) ====================

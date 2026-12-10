@@ -21,5 +21,9 @@ public record ReservaAdminUpdateDTO(
         Long hotelId,
 
         @NotEmpty(message = "Debe seleccionar al menos una habitación")
-        List<Long> habitaciones
+        List<Long> habitaciones,
+
+        /** Obligatorio al pasar la reserva a CANCELADA: se le explica al huésped. */
+        @Size(max = 500, message = "El motivo no puede superar 500 caracteres")
+        String motivo
 ) {}

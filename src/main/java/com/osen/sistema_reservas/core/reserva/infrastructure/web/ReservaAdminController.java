@@ -1,5 +1,6 @@
 package com.osen.sistema_reservas.core.reserva.infrastructure.web;
 
+import com.osen.sistema_reservas.core.reserva.application.dtos.CancelarReservaRequest;
 import com.osen.sistema_reservas.core.reserva.application.dtos.ReservaAdminUpdateDTO;
 import com.osen.sistema_reservas.core.reserva.application.dtos.ReservaListResponse;
 import com.osen.sistema_reservas.core.reserva.domain.model.Reserva;
@@ -48,9 +49,12 @@ public class ReservaAdminController {
         return ResponseEntity.ok(ReservaMapper.toListResponse(reservaActualizada));
     }
 
+    /** Cancela la reserva con un motivo que se le comunica al huésped. */
     @DeleteMapping("/{id}")
-    public ResponseEntity<MessageResponse> eliminar(@PathVariable Long id) {
-        reservaService.cancelar(id);
-        return ResponseEntity.ok(MessageResponse.of("Reserva cancelada correctamente"));
+    public ResponseEntity<MessageResponse> cancelar(
+            @PathVariable Long id,
+            @RequestBody @Valid CancelarReservaRequest request) {
+        reservaService.cancelarPorHotel(id, request.motivo());
+        return ResponseEntity.ok(MessageResponse.of("Reserva cancelada y huésped notificado"));
     }
 }

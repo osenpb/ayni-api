@@ -47,6 +47,9 @@ class ReservaServiceTest {
     @Mock
     private HabitacionService habitacionService;
 
+    @Mock
+    private com.osen.sistema_reservas.core.reserva.domain.port.out.ReservaNotifier notifier;
+
     @InjectMocks
     private ReservaService reservaService;
 
@@ -307,6 +310,59 @@ class ReservaServiceTest {
                     () -> reservaService.buscarPorId(999L));
 
             assertTrue(ex.getMessage().contains("999"));
+        }
+
+        @Test
+        @DisplayName("cancelarPorHotel guarda el motivo y avisa al huésped")
+        void cancelarPorHotelGuardaMotivoYNotifica() {
+            Reserva r = new Reserva();
+            r.setEstado(EstadoReserva.CONFIRMADA);
+            when(reservaRepository.findByIdWithRelations(5L)).thenReturn(Optional.of(r));
+            when(reservaRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+            Reserva res = reservaService.cancelarPorHotel(5L, "  Mantenimiento imprevisto  ");
+
+            assertEquals(EstadoReserva.CANCELADA, res.getEstado());
+            assertEquals("Mantenimiento imprevisto", res.getMotivoCancelacion());
+            assertTrue(res.getCanceladaPorHotel());
+            verify(notifier).reservaCanceladaPorHotel(res);
+        }
+
+        @Test
+        @DisplayName("cancelarPorHotel sin motivo se rechaza y no guarda")
+        void cancelarPorHotelSinMotivoFalla() {
+            assertThrows(ValidationException.class, () -> reservaService.cancelarPorHotel(5L, " "));
+            verify(reservaRepository, never()).save(any());
+            verifyNoInteractions(notifier);
+        }
+
+        @Test
+        @DisplayName("cancelarPorHotel en una reserva ya cancelada no vuelve a avisar")
+        void cancelarPorHotelYaCanceladaNoReenvia() {
+            Reserva r = new Reserva();
+            r.setEstado(EstadoReserva.CANCELADA);
+            when(reservaRepository.findByIdWithRelations(5L)).thenReturn(Optional.of(r));
+
+            reservaService.cancelarPorHotel(5L, "Motivo repetido");
+
+            verify(reservaRepository, never()).save(any());
+            verifyNoInteractions(notifier);
+        }
+
+        @Test
+        @DisplayName("caducarPendientesSinPago cancela las pendientes vencidas sin notificar")
+        void caducaPendientesVencidas() {
+            Reserva r = new Reserva();
+            r.setEstado(EstadoReserva.PENDIENTE);
+            when(reservaRepository.findByEstadoAndCreadaEnBefore(eq(EstadoReserva.PENDIENTE), any()))
+                    .thenReturn(List.of(r));
+
+            int n = reservaService.caducarPendientesSinPago(java.time.LocalDateTime.now());
+
+            assertEquals(1, n);
+            assertEquals(EstadoReserva.CANCELADA, r.getEstado());
+            assertFalse(r.getCanceladaPorHotel());
+            verifyNoInteractions(notifier);
         }
 
         @Test

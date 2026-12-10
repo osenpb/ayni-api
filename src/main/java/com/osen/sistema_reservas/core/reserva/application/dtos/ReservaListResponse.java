@@ -13,6 +13,8 @@ public record ReservaListResponse(
         LocalDate fechaFin,
         BigDecimal total,
         EstadoReserva estado,
+        String motivoCancelacion,
+        Boolean canceladaPorHotel,
         HotelSimple hotel,
         UsuarioSimple usuario,
         List<DetalleSimple> detalles

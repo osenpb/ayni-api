@@ -15,6 +15,10 @@ public interface ReservaRepository extends JpaRepository<Reserva, Long> {
     @Query("SELECT DISTINCT r FROM Reserva r JOIN FETCH r.user JOIN FETCH r.hotel h JOIN FETCH h.departamento LEFT JOIN FETCH r.detalles d LEFT JOIN FETCH d.habitacion ORDER BY r.fechaReserva DESC")
     List<Reserva> findAllWithRelations();
 
+    /** Reservas que nunca se pagaron y llevan creadas desde antes del límite. */
+    List<Reserva> findByEstadoAndCreadaEnBefore(com.osen.sistema_reservas.core.reserva.domain.model.EstadoReserva estado,
+                                                java.time.LocalDateTime limite);
+
     @Query("SELECT DISTINCT r FROM Reserva r JOIN FETCH r.user u JOIN FETCH r.hotel h JOIN FETCH h.departamento LEFT JOIN FETCH r.detalles d LEFT JOIN FETCH d.habitacion WHERE u.dni = :dni ORDER BY r.fechaReserva DESC")
     List<Reserva> findByUsuarioDniWithRelations(@Param("dni") String dni);
 

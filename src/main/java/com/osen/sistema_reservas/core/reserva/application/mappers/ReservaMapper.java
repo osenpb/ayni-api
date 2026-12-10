@@ -102,6 +102,8 @@ public class ReservaMapper {
                 reserva.getFechaFin(),
                 reserva.getTotal(),
                 reserva.getEstado(),
+                reserva.getMotivoCancelacion(),
+                reserva.getCanceladaPorHotel(),
                 hotelSimple,
                 usuarioSimple,
                 detallesSimples
