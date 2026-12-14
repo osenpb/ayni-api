@@ -12,14 +12,18 @@ import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.YearMonth;
+import java.time.format.TextStyle;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Collectors;
 
 @Service
 public class DashboardService {
+
+    private static final Locale ES_PE = Locale.of("es", "PE");
 
     private final ReservaRepository reservaRepository;
     private final HotelRepository hotelRepository;
@@ -139,6 +143,7 @@ public class DashboardService {
     }
 
     private String formatMonth(YearMonth mes) {
-        return mes.getMonth().toString().substring(0, 3) + " " + mes.getYear();
+        String nombre = mes.getMonth().getDisplayName(TextStyle.FULL, ES_PE);
+        return nombre.substring(0, 3).toUpperCase(ES_PE) + " " + mes.getYear();
     }
 }
